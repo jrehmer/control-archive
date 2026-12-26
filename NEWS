@@ -2,6 +2,10 @@
 
 control-archive 1.9.2 (unreleased)
 
+    Accept signatures from keys whose user ID has no self-signature, such
+    as the fido7.* key.  process-control rejected all signed control
+    messages for these hierarchies.
+
     Change Subversion to Git in the control.ctl reference to the INN
     version control repository.
 

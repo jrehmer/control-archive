@@ -452,9 +452,13 @@ sub write_message {
 sub gpg_check {
     my ($id, $file, $sigfile) = @_;
 
-    # Run GnuPG and make sure it exits successfully.
+    # Run GnuPG and make sure it exits successfully.  Some old keys, such as
+    # the one for fido7.*, have a user ID without a self-signature.  They are
+    # imported with --allow-non-selfsigned-uid, but GnuPG also needs that
+    # option here or it rejects them as bad public keys.
     my $opts = "--verify --quiet --status-fd=1 --logger-fd=1";
     $opts .= " --keyring=$KEYRING --allow-weak-digest-algos";
+    $opts .= " --allow-non-selfsigned-uid";
     open (GPG, "$GPGV $opts $sigfile $file 2>/dev/null |")
         or logdie "cannot execute $GPGV: $!";
     local $/;
@@ -477,7 +481,8 @@ sub gpg_check {
             log "$id PGP: gpgv died on signal " . ($? & 255);
         }
     } else {
-        if (/\[GNUPG:\]\s+GOODSIG\s+\S+\s+(.+)/) {
+        # GnuPG puts "[uncertain]" before a user ID with no self-signature.
+        if (/\[GNUPG:\]\s+GOODSIG\s+\S+\s+(?:\[uncertain\]\s+)?(.+)/) {
             $signer = $1;
         } else {
             my $firstline = $_;
